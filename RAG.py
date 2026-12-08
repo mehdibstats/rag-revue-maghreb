@@ -30,7 +30,7 @@ chunks = splitter.split_documents(docs)
 textes = [c.page_content for c in chunks]
 metadatas =[c.metadata for c in chunks]
 
-model = sentence_transformers.SentenceTransformer("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+model = sentence_transformers.SentenceTransformer("BAAI/bge-m3")
 embeddings = model.encode(textes, normalize_embeddings= True)
 
 base = {"textes" : textes, "metadatas" : metadatas, "embeddings" : embeddings}
