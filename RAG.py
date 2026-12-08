@@ -3,11 +3,11 @@ from pathlib import Path
 import joblib
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from sentence_transformers import SentenceTransformer
+import sentence_transformers
 
 SOURCES = {
-    "rag_maghreb/ocr_pages" : "1916",
-    "rag_maghreb/ocr_pages_p2" : '1917-1918'
+    "C:/Users/InfoWare31/Desktop/rag_maghreb/ocr_pages" : "1916",
+    "C:/Users/InfoWare31/Desktop/rag_maghreb/ocr_pages_p2" : '1917-1918'
 }
 docs = []
 for dossier, source in SOURCES.items():
@@ -30,7 +30,7 @@ chunks = splitter.split_documents(docs)
 textes = [c.page_content for c in chunks]
 metadatas =[c.metadata for c in chunks]
 
-model = SentenceTransformer("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+model = sentence_transformers.SentenceTransformer("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
 embeddings = model.encode(textes, normalize_embeddings= True)
 
 base = {"textes" : textes, "metadatas" : metadatas, "embeddings" : embeddings}

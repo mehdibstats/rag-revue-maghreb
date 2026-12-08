@@ -2,3 +2,4 @@
 .venv
 page-000.txt
 *.joblib
+.vscode/
