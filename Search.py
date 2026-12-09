@@ -1,9 +1,13 @@
+import os
+os.environ["HF_HUB_OFFLINE"] = "1"
 import joblib
 import torch
 from sentence_transformers import SentenceTransformer, util
 from rank_bm25 import BM25Okapi
 import ollama
 import re
+
+
 
 base = joblib.load("base_vectorielle.joblib")
 model = SentenceTransformer("BAAI/bge-m3")

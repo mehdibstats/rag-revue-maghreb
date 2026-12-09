@@ -4,6 +4,7 @@ import joblib
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 import sentence_transformers
+import re
 
 SOURCES = {
     "C:/Users/InfoWare31/Desktop/rag_maghreb/ocr_pages" : "1916",
@@ -14,6 +15,7 @@ for dossier, source in SOURCES.items():
     for fichier in sorted(Path(dossier).glob('*.txt')):
         index = int(fichier.stem[-4:])
         texte = fichier.read_text(encoding= 'utf-8')
+        texte = re.sub(r"-\s*\n\s*", "", texte)
 
         page = Document(
             page_content= texte,
