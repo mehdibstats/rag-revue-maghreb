@@ -14,6 +14,10 @@ model = SentenceTransformer("BAAI/bge-m3")
 
 liste_de_chunks_decoupes = [re.findall(r"\w+", c.lower()) for c in base['textes']]
 bm25 = BM25Okapi(liste_de_chunks_decoupes)
+par_page = {}
+for i, meta in enumerate(base['metadatas']):
+    cle = (meta['source'], meta['page'])
+    par_page.setdefault(cle, []).append(i)
 
 def rechercher(question, embeddings, model, k=10):
     encod_qst = model.encode(question, normalize_embeddings=True)
@@ -42,8 +46,17 @@ while True:
     if not question.strip():
         continue
     indices = fusion(rechercher(question, base['embeddings'], model), recherche_mot(question))
+    indices_elargis = []
+    for i in indices : 
+        meta = base['metadatas'][i]
+        cle = (meta['source'], meta['page'])
+        voisins = par_page[cle]  
+        for j in voisins:
+            if j not in indices_elargis:    
+                indices_elargis.append(j) 
+    print(indices_elargis)
     extraits = ""
-    for i in indices:
+    for i in indices_elargis:
         extraits += f"[{base['metadatas'][i]['source']}, p. {base['metadatas'][i]['page']}] {base['textes'][i]}\n\n"
     prompt = f"""
 Réponds a la question uniquement à partir des extraits, cite tes sources venant des extraits de la revue du maghreb. Si la réponse n'est pas dans les extraits, 
@@ -56,7 +69,23 @@ Question : {question}"""
         model="qwen3:8b",
         messages=[{"role": "user", "content": prompt}],
         think=False,
-        options={"temperature": 0},)
+        options={"temperature": 0, "num_ctx": 8192})
     print(reponse["message"]["content"])
 
 
+#%%
+par_page = {}
+for i, meta in enumerate(base['metadatas']):
+    cle = (meta['source'], meta['page'])
+    par_page.setdefault(cle, []).append(i)
+indices_elargis = []
+for i in indices : 
+    meta = base['metadatas'][i]
+    cle = (meta['source'], meta['page'])
+    voisins = par_page[cle]  
+    for j in voisins:
+        if j not in indices_elargis:    
+            indices_elargis.append(i) 
+print(indices_elargis)
+            
+            

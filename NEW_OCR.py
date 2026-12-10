@@ -87,24 +87,32 @@ def scorer(sources):
     return ocr_erreur
 
 #%%
+import pymupdf, pytesseract
+from pathlib import Path
+from spellchecker import SpellChecker
+from pathlib import Path 
+from statistics import median
+spell = SpellChecker(language= "fr") 
+import re
 SOURCES_ORIGINE = {
     "C:/Users/InfoWare31/Desktop/rag_maghreb/ocr_pages" : "1916",
     "C:/Users/InfoWare31/Desktop/rag_maghreb/ocr_pages_p2" : "1917-1918"
 }
 
-SOURCES_PSM4 = {
-    "C:/Users/InfoWare31/Desktop/rag_maghreb/ocr_psm4_test" : "test_psm4"
+SOURCES_ROGNAGE = {
+    "C:/Users/InfoWare31/Desktop/rag_maghreb/ocr_rognage" : "rognage"
 }
 
 anciens = scorer(SOURCES_ORIGINE)   # tes 2 dossiers d'origine
-nouveaux = scorer(SOURCES_PSM4)     # le dossier ocr_psm4_test
+nouveaux = scorer(SOURCES_ROGNAGE)     # le dossier ocr_psm4_test
 anciens_par_nom = {item['page']: item for item in anciens}
 
 ameliorees = 0
 
 for item in nouveaux:
-    ancien = anciens_par_nom[item['page']]
-
+    ancien = anciens_par_nom.get(item['page'])
+    if ancien is None:
+        continue
     print(f"{item['page']} | % : {ancien['%_erreur']} -> {item['%_erreur']} | mots : {ancien['nb_mots']} -> {item['nb_mots']}")
 
     if item['%_erreur'] < ancien['%_erreur']:
@@ -113,15 +121,20 @@ for item in nouveaux:
 print(f"{ameliorees} pages améliorées sur {len(nouveaux)}")
 # %%
 import shutil
+dossier_rognage = Path("C:/Users/InfoWare31/Desktop/rag_maghreb/ocr_rognage")
+dossier_1916 = Path("C:/Users/InfoWare31/Desktop/rag_maghreb/ocr_pages")
+dossier_p2   = Path("C:/Users/InfoWare31/Desktop/rag_maghreb/ocr_pages_p2")
 remplacees = 0
 for item in nouveaux:
-    ancien = anciens_par_nom[item['page']]
-    dossier_psm4 = Path("C:/Users/InfoWare31/Desktop/rag_maghreb/ocr_psm4_test")
-    dossier_1916 = Path("C:/Users/InfoWare31/Desktop/rag_maghreb/ocr_pages")
-    dossier_p2   = Path("C:/Users/InfoWare31/Desktop/rag_maghreb/ocr_pages_p2")
+    ancien = anciens_par_nom.get(item['page'])
+    if ancien is None:
+        continue
 
-    if item['nb_mots'] > ancien['nb_mots'] and item['nb_mots'] <= 450 and item['%_erreur'] <= ancien['%_erreur'] + 5:
-        source = dossier_psm4 / item['page']
+    plus_propre = item['%_erreur'] <= ancien['%_erreur'] and item['nb_mots'] >= 0.9 * ancien['nb_mots']
+    plus_de_texte = item['nb_mots'] >= 1.2 * ancien['nb_mots'] and item['%_erreur'] <= ancien['%_erreur'] + 3
+
+    if (plus_propre or plus_de_texte) and item['nb_mots'] <= 450:
+        source = dossier_rognage / item['page']
         if item['page'].startswith("p2_"):
                 destination = dossier_p2 / item['page']
         else: 
