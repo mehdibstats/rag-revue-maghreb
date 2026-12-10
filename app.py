@@ -115,28 +115,33 @@ with onglet_chat:
         st.session_state["historique"] = []
         st.rerun()
     #affiche les anciens messages
-    for message in st.session_state['historique']:
-        with st.chat_message(message['role']):
-            st.write(message['texte'])
-            if "pages" in message:
-                with st.expander("Voir les pages sources"):
-                    for source, page in message["pages"]:
-                        st.image(image_page(source, page), caption=f"{source}, p. {page}")
-    #pose la question
+    zone_messages = st.container()  
+    with zone_messages:
+        for message in st.session_state['historique']:
+            with st.chat_message(message['role']):
+                st.write(message['texte'])
+                if "pages" in message:
+                    with st.expander("Voir les pages sources"):
+                        for source, page in message["pages"]:
+                            st.image(image_page(source, page), caption=f"{source}, p. {page}")
+        #pose la question
     question = st.chat_input("Pose ta question sur la revue")
     #si une question arrive ca lance la boucle user & assistant
-    if question:
-        with st.chat_message("user"):
-            st.write(question)
-            st.session_state["historique"].append({"role": "user", "texte": question})
-        with st.chat_message("assistant"):
-            with st.spinner("Recherche dans la revue..."):
-                texte, pages = repondre(question)
-            st.write(texte)
-            with st.expander("Voir les pages sources"):
-                for source, page in pages:
-                    st.image(image_page(source, page), caption=f"{source}, p. {page}")
-            st.session_state["historique"].append({"role": "assistant", "texte": texte, "pages": pages})
+    if question:        
+        with zone_messages:
+
+            with st.chat_message("user"):
+                st.write(question)
+                st.session_state["historique"].append({"role": "user", "texte": question})
+            with st.chat_message("assistant"):
+                with st.spinner("Recherche dans la revue..."):
+                    texte, pages = repondre(question)
+                st.write(texte)
+                with st.expander("Voir les pages sources"):
+                    for source, page in pages:
+                        st.image(image_page(source, page), caption=f"{source}, p. {page}")
+                st.session_state["historique"].append({"role": "assistant", "texte": texte, "pages": pages})
+
 with onglet_mots:
     mot = st.text_input("Mot ou nom à rechercher")
     if mot:
