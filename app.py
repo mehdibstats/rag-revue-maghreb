@@ -8,6 +8,7 @@ from rank_bm25 import BM25Okapi
 import ollama
 import re
 import pymupdf
+from pathlib import Path
 
 @st.cache_resource
 def charger():
@@ -16,20 +17,31 @@ def charger():
     liste_de_chunks_decoupes = [re.findall(r"\w+", c.lower()) for c in base['textes']]
     bm25 = BM25Okapi(liste_de_chunks_decoupes)
     par_page = {}
+    pages_texte = {}
     for i, meta in enumerate(base['metadatas']):
         cle = (meta['source'], meta['page'])
         par_page.setdefault(cle, []).append(i)
-    return base, model, bm25, par_page
+    for dossier, source in SOURCES.items():
+        for fichier in sorted(Path(dossier).glob('*.txt')):
+            page = int(fichier.stem[-4:]) + 1
+            texte = fichier.read_text(encoding= 'utf-8')
+            texte = re.sub(r"-\s*\n\s*", "", texte)
+            pages_texte[(source, page)] = texte
+    return base, model, bm25, par_page, pages_texte 
 PDF = {
     "1916": "C:/Users/InfoWare31/Desktop/rag_maghreb/La_revue_du maghreb/revue_1916.pdf",
     "1917-1918": "C:/Users/InfoWare31/Desktop/rag_maghreb/La_revue_du maghreb/Revue du Maghreb, 1917 et 1918.pdf",
+}
+SOURCES = {
+    "C:/Users/InfoWare31/Desktop/rag_maghreb/ocr_pages" : "1916",
+    "C:/Users/InfoWare31/Desktop/rag_maghreb/ocr_pages_p2" : '1917-1918'
 }
 @st.cache_data
 def image_page(source, page):
     with pymupdf.open(PDF[source]) as doc:
         pix = doc[page - 1].get_pixmap(dpi=100)
         return pix.tobytes("png")
-base, model, bm25, par_page = charger()
+base, model, bm25, par_page, pages_texte = charger()
 def rechercher(question, embeddings, model, k=10):
     encod_qst = model.encode(question, normalize_embeddings=True)
     similarities = util.cos_sim(encod_qst, embeddings)[0]
@@ -82,32 +94,57 @@ Question : {question}"""
         think=False,
         options={"temperature": 0, "num_ctx": 8192})
     return reponse["message"]["content"], pages_utilisees
+def compter_mot(mot):
+    motif = r"\b" + re.escape(mot.lower()) + r"\b"
+    resultats = []
+    for (source, page), texte in pages_texte.items():
+        n = len(re.findall(motif, texte.lower()))
+        if n > 0:
+            resultats.append({"source": source, "page": page, "occurrences": n})
+    total = sum(r["occurrences"] for r in resultats)
+    nb_pages = len(resultats)
+    return resultats, total, nb_pages
 st.title('La Revue du Maghreb')
-#crée l'historique des messages
-if "historique" not in st.session_state:
-    st.session_state["historique"] = []
-#affiche les anciens messages
-for message in st.session_state['historique']:
-    with st.chat_message(message['role']):
-        st.write(message['texte'])
-        if "pages" in message:
+st.info("les réponses s'appuie sur un OCR imparfait, verifiez les réponses")
+onglet_chat, onglet_mots = st.tabs(["Chat", "Recherche par mot"])
+with onglet_chat:
+    #crée l'historique des messages
+    if "historique" not in st.session_state:
+        st.session_state["historique"] = []
+    if st.sidebar.button("Effacer la conversation"):
+        st.session_state["historique"] = []
+        st.rerun()
+    #affiche les anciens messages
+    for message in st.session_state['historique']:
+        with st.chat_message(message['role']):
+            st.write(message['texte'])
+            if "pages" in message:
+                with st.expander("Voir les pages sources"):
+                    for source, page in message["pages"]:
+                        st.image(image_page(source, page), caption=f"{source}, p. {page}")
+    #pose la question
+    question = st.chat_input("Pose ta question sur la revue")
+    #si une question arrive ca lance la boucle user & assistant
+    if question:
+        with st.chat_message("user"):
+            st.write(question)
+            st.session_state["historique"].append({"role": "user", "texte": question})
+        with st.chat_message("assistant"):
+            with st.spinner("Recherche dans la revue..."):
+                texte, pages = repondre(question)
+            st.write(texte)
             with st.expander("Voir les pages sources"):
-                for source, page in message["pages"]:
+                for source, page in pages:
                     st.image(image_page(source, page), caption=f"{source}, p. {page}")
-#pose la question
-question = st.chat_input("Pose ta question sur la revue")
-#si une question arrive ca lance la boucle user & assistant
-if question:
-    with st.chat_message("user"):
-        st.write(question)
-        st.session_state["historique"].append({"role": "user", "texte": question})
-    with st.chat_message("assistant"):
-        texte, pages = repondre(question)
-        st.write(texte)
-        with st.expander("Voir les pages sources"):
-            for source, page in pages:
-                st.image(image_page(source, page), caption=f"{source}, p. {page}")
             st.session_state["historique"].append({"role": "assistant", "texte": texte, "pages": pages})
-
+with onglet_mots:
+    mot = st.text_input("Mot ou nom à rechercher")
+    if mot:
+        resultats, total, nb_pages = compter_mot(mot)
+        col1, col2 = st.columns(2)
+        col1.metric("Occurrences", total)
+        col2.metric("Pages", nb_pages)
+        st.caption("Minimum : les mots mal lus par l'OCR ne sont pas comptés.")
+        st.dataframe(resultats)
 
 
