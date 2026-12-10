@@ -39,6 +39,7 @@ def fusion(liste_sens, liste_mots, k=3):
     classement = sorted(points, key=points.get, reverse=True)
     return classement[:k]
 
+
 while True:
     question = input("Ta question : ")
     if (question == "q"):
@@ -53,11 +54,16 @@ while True:
         voisins = par_page[cle]  
         for j in voisins:
             if j not in indices_elargis:    
-                indices_elargis.append(j) 
-    print(indices_elargis)
+                indices_elargis.append(j)
     extraits = ""
+    page_precedente = None
     for i in indices_elargis:
-        extraits += f"[{base['metadatas'][i]['source']}, p. {base['metadatas'][i]['page']}] {base['textes'][i]}\n\n"
+        meta = base['metadatas'][i]
+        page = (meta['source'], meta['page'])
+        if page != page_precedente:
+            extraits += f"\n[{meta['source']}, p. {meta['page']}]\n"
+        extraits += base['textes'][i] + " " 
+        page_precedente = page
     prompt = f"""
 Réponds a la question uniquement à partir des extraits, cite tes sources venant des extraits de la revue du maghreb. Si la réponse n'est pas dans les extraits, 
 dis-le clairement. formats des extraits de la sources et numero de pages : (1916, p. 20).
@@ -71,21 +77,5 @@ Question : {question}"""
         think=False,
         options={"temperature": 0, "num_ctx": 8192})
     print(reponse["message"]["content"])
-
-
-#%%
-par_page = {}
-for i, meta in enumerate(base['metadatas']):
-    cle = (meta['source'], meta['page'])
-    par_page.setdefault(cle, []).append(i)
-indices_elargis = []
-for i in indices : 
-    meta = base['metadatas'][i]
-    cle = (meta['source'], meta['page'])
-    voisins = par_page[cle]  
-    for j in voisins:
-        if j not in indices_elargis:    
-            indices_elargis.append(i) 
-print(indices_elargis)
             
             
