@@ -10,7 +10,7 @@ from mistralai.client import Mistral
 import re
 import pymupdf
 client = Mistral(api_key=os.environ["MISTRAL_API_KEY"])
-@st.cache_resource
+@st.cache_resource(show_spinner="Chargement du modèle, ça peut prendre une minute...")
 def charger():
     base = joblib.load("donnees/base_vectorielle.joblib")
     model = SentenceTransformer("BAAI/bge-m3")
