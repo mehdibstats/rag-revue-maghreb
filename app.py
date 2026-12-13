@@ -110,7 +110,7 @@ def compter_mot(mot):
     nb_pages = len(resultats)
     return resultats, total, nb_pages
 st.title('La Revue du Maghreb')
-st.info("les réponses s'appuie sur un OCR imparfait, verifiez les réponses")
+st.info("Les réponses s'appuient sur un OCR imparfait, vérifiez-les.\n\nChaque question est traitée séparément, formulez-la en entière.")
 onglet_chat, onglet_mots = st.tabs(["Chat", "Recherche par mot"])
 with onglet_chat:
     #crée l'historique des messages
