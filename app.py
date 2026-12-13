@@ -1,6 +1,7 @@
 import streamlit as st
 import joblib
 import os
+import json
 os.environ["HF_HUB_OFFLINE"] = "1"
 import torch
 from sentence_transformers import SentenceTransformer, util
@@ -21,12 +22,13 @@ def charger():
     for i, meta in enumerate(base['metadatas']):
         cle = (meta['source'], meta['page'])
         par_page.setdefault(cle, []).append(i)
-    for dossier, source in SOURCES.items():
-        for fichier in sorted(Path(dossier).glob('*.txt')):
-            page = int(fichier.stem[-4:]) + 1
-            texte = fichier.read_text(encoding= 'utf-8')
-            texte = re.sub(r"-\s*\n\s*", "", texte)
-            pages_texte[(source, page)] = texte
+    with open("C:/Users/InfoWare31/Desktop/rag_maghreb/La_revue_du maghreb/corpus_paddle.json", encoding="utf-8") as f:
+        corpus = json.load(f)
+    for p in corpus:
+        source = p["source"]
+        if source == "Revue du Maghreb, 1917 et 1918":
+            source = "1917-1918"
+        pages_texte[(source, p["page"])] = p["texte"]
     return base, model, bm25, par_page, pages_texte 
 PDF = {
     "1916": "C:/Users/InfoWare31/Desktop/rag_maghreb/La_revue_du maghreb/revue_1916.pdf",
@@ -82,12 +84,22 @@ def repondre(question):
             pages_utilisees.append(page)
         extraits += base['textes'][i] + " " 
         page_precedente = page
-    prompt = f"""
-Réponds a la question uniquement à partir des extraits, cite tes sources venant des extraits de la revue du maghreb. Si la réponse n'est pas dans les extraits, 
-dis-le clairement. formats des extraits de la sources et numero de pages : (1916, p. 20).
-ne fais aucune déduction et ne cite que les sources présentes dans les extraits.
-Extraits : {extraits}
+    prompt = f"""Tu es un assistant de recherche pour des historiens. Tu réponds à partir d'extraits de La Revue du Maghreb (1916-1918).
+
+Règles à respecter :
+1. Réponds uniquement à partir des extraits ci-dessous. N'ajoute aucune connaissance extérieure et ne fais aucune déduction.
+2. Après chaque information, cite sa source au format (1916, p. 20). Ne cite que des pages présentes dans les extraits.
+3. Distingue ce que dit la revue elle-même de ce qu'elle cite d'autres auteurs ou journaux. Écris par exemple : "la revue cite Le Temps, selon qui...".
+4. Rapporte les chiffres exactement comme dans le texte, en précisant à qui ils sont attribués. Ne généralise pas : si plusieurs auteurs donnent des avis différents, présente chaque avis séparément.
+5. Ne confonds pas deux notions proches. Si un extrait parle d'un sujet voisin de la question, signale-le au lieu de l'utiliser comme réponse.
+6. Si la réponse n'est pas dans les extraits, réponds : "Je ne trouve pas cette information dans les extraits." Si elle n'y est qu'en partie, précise ce qui manque.
+7. Réponds en français, de façon concise.
+
+Extraits :
+{extraits}
+
 Question : {question}"""
+    print(len(extraits), len(indices_elargis))
     reponse = ollama.chat(
         model="qwen3:8b",
         messages=[{"role": "user", "content": prompt}],

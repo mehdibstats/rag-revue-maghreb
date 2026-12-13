@@ -1,0 +1,2 @@
+paddleocr==3.8.0
+pymupdf==2.2
