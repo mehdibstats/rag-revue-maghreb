@@ -1,4 +1,3 @@
-from pathlib import Path
 import os
 os.environ["HF_HUB_OFFLINE"] = "1"
 import joblib
@@ -10,7 +9,7 @@ import sentence_transformers
 
 
 
-with open("C:/Users/InfoWare31/Desktop/rag_maghreb/La_revue_du maghreb/corpus_paddle.json", encoding="utf-8") as f:
+with open("donnees/corpus_paddle.json", encoding="utf-8") as f:
     corpus = json.load(f)
 
 docs = []
@@ -40,4 +39,4 @@ embeddings = model.encode(textes, normalize_embeddings= True)
 
 base = {"textes" : textes, "metadatas" : metadatas, "embeddings" : embeddings}
 
-joblib.dump(base, "base_vectorielle.joblib")
+joblib.dump(base, "donnees/base_vectorielle.joblib")

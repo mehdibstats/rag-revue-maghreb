@@ -6,14 +6,13 @@ os.environ["HF_HUB_OFFLINE"] = "1"
 import torch
 from sentence_transformers import SentenceTransformer, util
 from rank_bm25 import BM25Okapi
-import ollama
+from mistralai.client import Mistral
 import re
 import pymupdf
-from pathlib import Path
-
+client = Mistral(api_key=os.environ["MISTRAL_API_KEY"])
 @st.cache_resource
 def charger():
-    base = joblib.load("base_vectorielle.joblib")
+    base = joblib.load("donnees/base_vectorielle.joblib")
     model = SentenceTransformer("BAAI/bge-m3")
     liste_de_chunks_decoupes = [re.findall(r"\w+", c.lower()) for c in base['textes']]
     bm25 = BM25Okapi(liste_de_chunks_decoupes)
@@ -22,7 +21,7 @@ def charger():
     for i, meta in enumerate(base['metadatas']):
         cle = (meta['source'], meta['page'])
         par_page.setdefault(cle, []).append(i)
-    with open("C:/Users/InfoWare31/Desktop/rag_maghreb/La_revue_du maghreb/corpus_paddle.json", encoding="utf-8") as f:
+    with open("donnees/corpus_paddle.json", encoding="utf-8") as f:
         corpus = json.load(f)
     for p in corpus:
         source = p["source"]
@@ -31,12 +30,8 @@ def charger():
         pages_texte[(source, p["page"])] = p["texte"]
     return base, model, bm25, par_page, pages_texte 
 PDF = {
-    "1916": "C:/Users/InfoWare31/Desktop/rag_maghreb/La_revue_du maghreb/revue_1916.pdf",
-    "1917-1918": "C:/Users/InfoWare31/Desktop/rag_maghreb/La_revue_du maghreb/Revue du Maghreb, 1917 et 1918.pdf",
-}
-SOURCES = {
-    "C:/Users/InfoWare31/Desktop/rag_maghreb/ocr_pages" : "1916",
-    "C:/Users/InfoWare31/Desktop/rag_maghreb/ocr_pages_p2" : '1917-1918'
+    "1916": "donnees/revue_1916.pdf",
+    "1917-1918": "donnees/Revue du Maghreb, 1917 et 1918.pdf",
 }
 @st.cache_data
 def image_page(source, page):
@@ -99,13 +94,11 @@ Extraits :
 {extraits}
 
 Question : {question}"""
-    print(len(extraits), len(indices_elargis))
-    reponse = ollama.chat(
-        model="qwen3:8b",
+    reponse = client.chat.complete(
+        model="mistral-small-latest",
         messages=[{"role": "user", "content": prompt}],
-        think=False,
-        options={"temperature": 0, "num_ctx": 8192})
-    return reponse["message"]["content"], pages_utilisees
+        temperature= 0)
+    return reponse.choices[0].message.content, pages_utilisees
 def compter_mot(mot):
     motif = r"\b" + re.escape(mot.lower()) + r"\b"
     resultats = []
