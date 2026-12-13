@@ -16,6 +16,8 @@ L'interface (Streamlit) propose deux onglets.
 
 **Recherche par mot.** On tape un mot ou un nom (par exemple « Barouni » ou « Medjeba »). L'application donne le nombre total d'occurrences, le nombre de pages concernées et le détail page par page. C'est l'outil pour une recherche exhaustive, là où le chat ne remonte que les passages les plus pertinents.
 
+![Recherche par mot](docs/capture_recherche.png)
+
 Les numéros de page sont ceux du PDF.
 
 ## Pipeline
