@@ -144,7 +144,7 @@ L'application est hébergée sur Google Cloud Run, qui ne fait tourner la machin
 
 Commande de déploiement, à lancer depuis la racine du projet (aussi pour chaque mise à jour) :
 ```
-gcloud run deploy revue-maghreb --source . --region europe-west1 --memory 4Gi --cpu 2 --max-instances 1 --allow-unauthenticated --set-secrets MISTRAL_API_KEY=mistral-api-key:latest
+gcloud run deploy revue-maghreb --source . --region europe-west1 --memory 4Gi --cpu 2 --min-instances 1 --max-instances 1 --allow-unauthenticated --set-secrets MISTRAL_API_KEY=mistral-api-key:latest
 ```
 
 - `--memory 4Gi` : bge-m3 occupe environ 2 à 3 Go en mémoire.
